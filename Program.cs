@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace WinCounter
+namespace WinNote
 {
     internal static class Program
     {
