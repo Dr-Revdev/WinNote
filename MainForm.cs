@@ -14,7 +14,8 @@ namespace WinNote
         private ToolStripMenuItem ouvrirItem, enregistrerItems, enregistrerSousItem;
         private ToolStripMenuItem couperItem, copierItem, collerItem, toutSelectionnerItem;
         private string? currentPath;
-
+        private bool isDirty = false;
+        
         public MainForm()
         {
             Text = "Bloc-notes";
@@ -30,6 +31,7 @@ namespace WinNote
                 Font = new Font("Consolas", 11)
             };
             Controls.Add(editor);
+            editor.TextChanged += (_, __) => { isDirty = true; UpdateTitle(); };
 
             menu = new MenuStrip();
             MainMenuStrip = menu;
@@ -59,13 +61,19 @@ namespace WinNote
             selectionMenu.DropDownItems.Add(toutSelectionnerItem);
             menu.Items.Add(selectionMenu);
 
+            ouvrirItem.ShortcutKeys = Keys.Control | Keys.O;
+            enregistrerItems.ShortcutKeys = Keys.Control | Keys.S;
+            enregistrerSousItem.ShortcutKeys = Keys.Control | Keys.Shift | Keys.S;
+
+            this.FormClosing += MainForm_FromClosing;
+
             UpdateTitle();
         }
 
         private void UpdateTitle()
         {
             var name = string.IsNullOrEmpty(currentPath) ? "Sans titre" : Path.GetFileName(currentPath);
-            Text = $"Bloc-notes - {name}";
+            Text = $"Bloc-notes{(isDirty ? "*" : "")} - {name}";
         }
 
         private void BtnOpen_Click(object? sender, EventArgs e)
@@ -80,6 +88,7 @@ namespace WinNote
             {
                 editor.Text = File.ReadAllText(dlg.FileName);
                 currentPath = dlg.FileName;
+                isDirty = false;
                 editor.SelectionStart = editor.TextLength;
                 editor.SelectionLength = 0;
                 UpdateTitle();
@@ -96,8 +105,10 @@ namespace WinNote
             try
             {
                 File.WriteAllText(currentPath, editor.Text);
+                isDirty = false;
+                UpdateTitle();
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 MessageBox.Show(this, $"Échec de l'enregistrement :\n{ex.Message}", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -123,12 +134,40 @@ namespace WinNote
                 {
                     File.WriteAllText(dlg.FileName, editor.Text);
                     currentPath = dlg.FileName;
+                    isDirty = false;
                     UpdateTitle();
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show(this, $"Échec de l'enregistrement :\n{ex.Message}", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
+            }
+        }
+
+        private void MainForm_FromClosing(object? sender, FormClosingEventArgs e)
+        {
+            if (!isDirty) return;
+
+            var r = MessageBox.Show
+            (
+                this,
+                "Enregister les modifications avant de quitter ?",
+                "Quitter",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question
+            );
+
+            if (r == DialogResult.Cancel)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (r == DialogResult.Yes)
+            {
+                BtnSave_Click(this, EventArgs.Empty);
+                if (isDirty)
+                    e.Cancel = true;
             }
         }
     }
