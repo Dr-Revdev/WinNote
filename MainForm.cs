@@ -58,11 +58,78 @@ namespace WinNote
             toutSelectionnerItem = new ToolStripMenuItem("Tout sélectionner", null, (s, e) => editor.SelectAll());
             selectionMenu.DropDownItems.Add(toutSelectionnerItem);
             menu.Items.Add(selectionMenu);
+
+            UpdateTitle();
         }
 
-        private void BtnOpen_Click(object? sender, EventArgs e) { }
-        private void BtnSave_Click(object? sender, EventArgs e) { }
+        private void UpdateTitle()
+        {
+            var name = string.IsNullOrEmpty(currentPath) ? "Sans titre" : Path.GetFileName(currentPath);
+            Text = $"Bloc-notes - {name}";
+        }
 
-        private void SaveAs() { }
+        private void BtnOpen_Click(object? sender, EventArgs e)
+        {
+            using var dlg = new OpenFileDialog
+            {
+                Title = "Ouvrir un fichier",
+                Filter = "Texte (*.txt)|*.txt|Tous les fichiers (*.*)|*.*",
+                RestoreDirectory = true
+            };
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+            {
+                editor.Text = File.ReadAllText(dlg.FileName);
+                currentPath = dlg.FileName;
+                editor.SelectionStart = editor.TextLength;
+                editor.SelectionLength = 0;
+                UpdateTitle();
+            }
+        }
+        private void BtnSave_Click(object? sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(currentPath))
+            {
+                SaveAs();
+                return;
+            }
+
+            try
+            {
+                File.WriteAllText(currentPath, editor.Text);
+            }
+            catch(Exception ex)
+            {
+                MessageBox.Show(this, $"Échec de l'enregistrement :\n{ex.Message}", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+        }
+
+        private void SaveAs()
+        {
+            using var dlg = new SaveFileDialog
+            {
+                Title = "Enregistrer sous...",
+                Filter = "Texte (*.txt)|*.txt|Tous les fichiers (*.*)|*.*",
+                DefaultExt = "txt",
+                AddExtension = true,
+                OverwritePrompt = true,
+                RestoreDirectory = true,
+                FileName = string.IsNullOrEmpty(currentPath) ? "Sans titre.txt" : Path.GetFileName(currentPath)
+            };
+
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+            {
+                try
+                {
+                    File.WriteAllText(dlg.FileName, editor.Text);
+                    currentPath = dlg.FileName;
+                    UpdateTitle();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, $"Échec de l'enregistrement :\n{ex.Message}", "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
     }
 }
